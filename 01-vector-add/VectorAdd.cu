@@ -43,11 +43,10 @@ void vector_add_cpu(float *A, float *B, float *C, int n) {
 }
 
 void vector_add() {
-    std::vector<float> A(N), B(N), C(N);
+    std::vector<float> A(N), B(N), C(N), C1(N);
 
     random_gen(A, B);
 
-    std::vector<float> A1(N), B1(N), C1(N);
 
     float *d_A, *d_B, *d_C;
 
@@ -61,38 +60,35 @@ void vector_add() {
     cudaMemcpy(d_A, A.data(), N * sizeof(float), cudaMemcpyHostToDevice);
     cudaMemcpy(d_B, B.data(), N * sizeof(float), cudaMemcpyHostToDevice);
 
-
-    //
     BenchResult result_gpu = benchmark_gpu([&]() {
 
         vector_add_kernel<<<numBlocks, blockSize>>>(d_A, d_B, d_C, N);
     });
 
-    std::cout << "GPU1 Benchmark:\n";
-    std::cout << "Min: " << result_gpu.min_ms << " ms, "
-              << "Median: " << result_gpu.median_ms << " ms, "
-              << "Mean: " << result_gpu.mean_ms << " ms\n";
+    // Each element: read A[i] and B[i], write C[i] -> 3 floats moved per element.
+    const size_t total_bytes = 3ULL * N * sizeof(float);
 
-    size_t total_bytes = 3ULL * N * sizeof(float);
-    double bw = bandwidth_GBps(total_bytes, result_gpu.median_ms);
-    std::cout << "Achieved Bandwidth: " << bw << " GB/s ("
-              << bandwidth_utilization(bw) << "% of theoretical peak)\n";
+    report("Regular_parallel", result_gpu, total_bytes);
 
 
     BenchResult result_gpu_2 = benchmark_gpu([&]() {
        vector_add_grid_stride<<<216, blockSize>>>(d_A, d_B, d_C, N);
     });
 
-    std::cout << "GPU2 Benchmark:\n";
-    std::cout << "Min: " << result_gpu_2.min_ms << " ms, "
-              << "Median: " << result_gpu_2.median_ms << " ms, "
-              << "Mean: " << result_gpu_2.mean_ms << " ms\n";
+    report("Grid_Stride", result_gpu_2, total_bytes);
+
+    // CPU baseline. Writes into C1 so it doesn't touch C (filled from d_C below).
+    // Fewer warmup/reps than the GPU defaults (5/30): one pass over N = 1e8
+    // floats takes on the order of 100 ms on the CPU, so 35 runs would be slow.
+    BenchResult result_cpu = benchmark_cpu([&]() {
+        vector_add_cpu(A.data(), B.data(), C1.data(), N);
+    }, 1, 5);
+
+    // No `bytes` argument on purpose: report() measures utilization against
+    // the GPU's theoretical DRAM bandwidth, which is meaningless for the CPU.
+    report("CPU", result_cpu);
 
 
-    total_bytes = 3ULL * N * sizeof(float);
-    bw = bandwidth_GBps(total_bytes, result_gpu_2.median_ms);
-    std::cout << "Achieved Bandwidth: " << bw << " GB/s ("
-              << bandwidth_utilization(bw) << "% of theoretical peak)\n";
 
 
     cudaMemcpy(C.data(), d_C, N * sizeof(float), cudaMemcpyDeviceToHost);
