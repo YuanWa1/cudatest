@@ -72,7 +72,7 @@ void vector_add() {
 
 
     BenchResult result_gpu_2 = benchmark_gpu([&]() {
-       vector_add_grid_stride<<<216, blockSize>>>(d_A, d_B, d_C, N);
+       vector_add_grid_stride<<<504, blockSize>>>(d_A, d_B, d_C, N);
     });
 
     report("Grid_Stride", result_gpu_2, total_bytes);
@@ -89,9 +89,8 @@ void vector_add() {
     report("CPU", result_cpu);
 
 
-
-
-    cudaMemcpy(C.data(), d_C, N * sizeof(float), cudaMemcpyDeviceToHost);
+    cudaMemcpy(
+        C.data(), d_C, N * sizeof(float), cudaMemcpyDeviceToHost);
     cudaFree(d_A);
     cudaFree(d_B);
     cudaFree(d_C);

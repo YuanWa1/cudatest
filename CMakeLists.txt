@@ -8,6 +8,7 @@ set(CMAKE_CUDA_STANDARD 20)
 add_executable(cuda_hello
         main.cu
         01-vector-add/VectorAdd.cu
+        02-vector-scale/VectorScale.cu
 )
 
 target_include_directories(cuda_hello PRIVATE

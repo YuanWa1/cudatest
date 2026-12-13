@@ -12,6 +12,8 @@ carry over into my larger GPU projects.
 
 ## Results
 
+### RTX 4070 Laptop
+
 Measured on: **NVIDIA RTX 4070 Laptop** (see [`hardware.md`](hardware.md) for full specs)
 
 | # | Kernel | Variant | Time (ms) | Effective BW (GB/s) | % of Peak | Bound by |
@@ -24,6 +26,24 @@ Measured on: **NVIDIA RTX 4070 Laptop** (see [`hardware.md`](hardware.md) for fu
 | 3 | Element-wise | fused |           |                     |           | memory |
 
 Problem size for the table above: N = 100,000,000 elements (fp32). Median of 30 runs after 5 warm-up runs.
+
+### RTX 5080
+
+Measured on: **NVIDIA RTX 5080**, theoretical peak 960 GB/s (15001 MHz effective memory clock × 256-bit bus,
+as reported by `theoretical_bandwidth_GBps()`; not yet recorded in [`hardware.md`](hardware.md))
+
+| # | Kernel | Variant | Time (ms) | Effective BW (GB/s) | % of Peak | Bound by |
+|---|--------|---------|-----------|---------------------|-----------|----------|
+| 1 | Vector Add | naive |           |                     |           | memory |
+| 1 | Vector Add | grid-stride |           |                     |           | memory |
+| 2 | Vector Scale | out-of-place, naive | 0.988096  | 809.638             | 84.3317%  | memory |
+| 2 | Vector Scale | out-of-place, grid-stride | 1.05718   | 756.727             | 78.8205%  | memory |
+| 2 | Vector Scale | in-place |           |                     |           | memory |
+| 3 | Element-wise | 3 separate launches |           |                     |           | memory |
+| 3 | Element-wise | fused |           |                     |           | memory |
+
+Problem size for the table above: N = 100,000,000 elements (fp32). Median of 30 runs after 5 warm-up runs.
+Grid-stride variants launch 504 blocks × 256 threads.
 
 ---
 
