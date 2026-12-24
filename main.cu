@@ -1,9 +1,10 @@
 void vector_add();
 void vector_scale();
+void imageBlur();
 
 int main()
 {
     //vector_add();
-    vector_scale();
+    imageBlur();
     return 0;
 }
